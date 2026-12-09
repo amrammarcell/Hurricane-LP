@@ -117,10 +117,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border-bottom: 1px solid var(--line);
 }
 .nav__inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 64px; }
-.logo { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-head); font-style: italic; font-weight: 800; font-size: 22px; letter-spacing: .04em; }
-.logo b { color: var(--yellow); font-weight: 800; }
-.logo__mark { width: 28px; height: 28px; color: var(--yellow); }
-.logo--sm { font-size: 22px; }
+/* Logo: official mark (PNG) + wordmark set in fonts matching the logo */
+.logo { --logo-h: 30px; display: inline-flex; align-items: center; gap: 10px; color: var(--white); }
+.logo__mark { height: var(--logo-h); width: auto; }
+.logo__text { display: inline-grid; justify-items: stretch; line-height: 1; }
+.logo__name {
+  font-family: "Archivo Black", "Arial Black", sans-serif;
+  font-size: calc(var(--logo-h) * .62);
+  letter-spacing: .01em;
+  line-height: .9;
+}
+.logo__name sup { font-family: var(--f-body); font-size: .32em; font-weight: 500; vertical-align: top; margin-left: 1px; position: relative; top: -.1em; }
+.logo__tag {
+  font-family: "Jost", "Century Gothic", sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--logo-h) * .27);
+  letter-spacing: .235em;
+  margin-top: .35em;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, .85);
+}
+.logo--sm { --logo-h: 28px; }
 
 .nav__cta { display: none; }
 .nav__toggle { width: 40px; height: 40px; display: grid; place-items: center; margin-right: -8px; }
@@ -394,7 +411,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .h2--xl { font-size: 80px; }
 
   .nav__inner { height: 72px; }
-  .logo { font-size: 26px; }
+  .logo { --logo-h: 36px; }
+  .logo--sm { --logo-h: 32px; }
   .nav__cta { display: inline-flex; }
   .nav__toggle { display: none; }
   .nav__links { display: none; }
@@ -477,8 +495,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .h2--xl { font-size: 96px; }
 
   .nav__inner { height: 80px; }
-  .logo { font-size: 28px; }
-  .logo__mark { width: 34px; height: 34px; }
+  .logo { --logo-h: 40px; }
+  .logo--sm { --logo-h: 34px; }
   .nav__links {
     display: flex; position: static; flex-direction: row; gap: 40px;
     padding: 0; background: none; border: 0; opacity: 1; transform: none; pointer-events: auto;
