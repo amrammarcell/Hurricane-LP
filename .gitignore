@@ -1,0 +1,6 @@
+# Raw source footage (too large for git; web versions live in assets/video)
+asset/video/
+
+.DS_Store
+Thumbs.db
+node_modules/
