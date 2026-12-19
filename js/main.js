@@ -65,9 +65,11 @@ document.querySelectorAll('.media').forEach((slot) => {
 
   if (mode === 'loop') {
     video.muted = true;
-    video.loop = true;
     video.setAttribute('muted', '');
     slot.classList.add('is-loop');
+    // Di dalam slider, video diputar sampai habis lalu slider pindah ke video berikutnya
+    if (slot.closest('.slider')) return;
+    video.loop = true;
     loopVideos.push(video);
     return;
   }
@@ -107,15 +109,49 @@ document.addEventListener('play', (e) => {
   document.querySelectorAll('.media video').forEach((o) => { if (o !== v && !o.muted) o.pause(); });
 }, true);
 
-/* ---------- Slider video uji BBM ---------- */
+/* ---------- Slider video ----------
+   - Slide berisi video loop (tanpa suara): diputar otomatis saat slider terlihat,
+     lalu pindah ke slide berikutnya ketika videonya selesai.
+   - Slide berisi video bersuara (mode play): tidak pindah otomatis; video dijeda saat slide diganti.
+   - data-autoplay="false" pada .slider mematikan perpindahan otomatis.                    */
 function initSlider(root) {
   const track = root.querySelector('.slider__track');
   const slides = [...root.querySelectorAll('.slider__slide')];
   const dotsWrap = root.querySelector('.slider__dots');
   if (!track || slides.length < 2) return;
 
+  const autoplay = root.dataset.autoplay !== 'false';
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const videoOf = (slide) => slide.querySelector('video');
   let index = 0;
   let timer = null;
+  let inView = false;
+
+  // Putar hanya video loop di slide aktif saat slider terlihat; jeda sisanya
+  function syncVideos() {
+    slides.forEach((s, n) => {
+      const v = videoOf(s);
+      if (!v) return;
+      if (!v.muted) { if (n !== index) v.pause(); return; }
+      if (n === index && inView) {
+        v.play().catch(() => fallbackTimer());
+      } else {
+        v.pause();
+      }
+    });
+  }
+
+  slides.forEach((s, n) => {
+    const v = videoOf(s);
+    if (v && v.muted) {
+      v.addEventListener('ended', () => { if (n === index && autoplay && slides.length > 1) go(index + 1); else if (n === index) { v.currentTime = 0; v.play().catch(() => {}); } });
+    }
+  });
+
+  function fallbackTimer() {
+    clearInterval(timer);
+    if (autoplay && !reduceMotion) timer = setInterval(() => go(index + 1), CONFIG.sliderInterval);
+  }
 
   const dots = slides.map((_, i) => {
     const d = document.createElement('button');
@@ -127,8 +163,11 @@ function initSlider(root) {
   });
 
   function go(i) {
+    const prev = index;
     index = (i + slides.length) % slides.length;
     const slide = slides[index];
+    const v = videoOf(slide);
+    if (v && v.muted && index !== prev) v.currentTime = 0;
     const offset = slide.offsetLeft - (root.clientWidth - slide.offsetWidth) / 2;
     track.style.transform = `translateX(${-offset}px)`;
     slides.forEach((s, n) => {
@@ -136,14 +175,22 @@ function initSlider(root) {
       s.setAttribute('aria-hidden', String(n !== index));
     });
     dots.forEach((d, n) => d.setAttribute('aria-selected', String(n === index)));
+    syncVideos();
   }
 
+  // Timer hanya untuk slide tanpa video; slide video pindah saat videonya selesai
   const restart = () => {
     clearInterval(timer);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (autoplay && !reduceMotion && !videoOf(slides[index])) {
       timer = setInterval(() => go(index + 1), CONFIG.sliderInterval);
     }
   };
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([en]) => { inView = en.isIntersecting; syncVideos(); }, { threshold: 0.35 }).observe(root);
+  } else {
+    inView = true;
+  }
 
   root.querySelector('.slider__arrow--prev').addEventListener('click', () => { go(index - 1); restart(); });
   root.querySelector('.slider__arrow--next').addEventListener('click', () => { go(index + 1); restart(); });
