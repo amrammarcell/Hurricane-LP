@@ -23,7 +23,7 @@ design/               preview desain dari Figma
    - `data-mode="play"`: tampil poster dan tombol play, diputar dengan suara. Untuk testimoni dan Fitra Eri.
    - `data-poster`: gambar sampul (opsional).
    - Kalau `data-src` kosong, yang tampil adalah placeholder bergaya dengan caption.
-3. **Foto produk.** Di hero, ganti `<div class="media media--square" ...>` dengan `<img>` produk.
+3. **Foto produk (opsional).** Hero sekarang berisi video Gerhard Lukita. Kalau mau diganti foto, ganti seluruh `<div class="media reveal" data-src="assets/video/gerhard-lukita.mp4" ...></div>` dengan `<img src="assets/img/produk.png" alt="Hurricane XCS">`.
 
 ## Kompres video baru (disarankan sebelum upload)
 
