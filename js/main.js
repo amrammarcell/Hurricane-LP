@@ -5,7 +5,13 @@
 /* ---------- KONFIGURASI: ubah di sini ---------- */
 const CONFIG = {
   // Nomor WhatsApp CS, format internasional tanpa "+" / spasi. Contoh: 6281234567890
-  waNumber: '62XXXXXXXXXX',
+  // Tiap pengunjung diarahkan acak ke satu CS, lalu tetap ke CS yang sama.
+  // weight = porsi chat (2 = dua kali lebih banyak dari 1)
+  waAgents: [
+    { name: 'Aldi', number: '6285973271664', weight: 1 },
+    { name: 'Rizal', number: '6281229215911', weight: 1 },
+    { name: 'Bintang', number: '6282113866989', weight: 1 },
+  ],
   // Pesan otomatis per tombol (atribut data-wa di HTML)
   waMessages: {
     voucher: 'Halo, saya mau klaim E-Voucher Free Test Drive Hurricane XCS.',
@@ -18,9 +24,24 @@ const CONFIG = {
 document.documentElement.classList.remove('no-js');
 
 /* ---------- WhatsApp links ---------- */
+function pickAgent(agents) {
+  const KEY = 'hurricane-wa-cs';
+  // localStorage bisa diblokir browser (mode privat); rotasi tetap jalan tanpa itu
+  try {
+    const saved = agents.find((a) => a.number === localStorage.getItem(KEY));
+    if (saved) return saved;
+  } catch (e) { /* abaikan */ }
+
+  let r = Math.random() * agents.reduce((sum, a) => sum + a.weight, 0);
+  const agent = agents.find((a) => (r -= a.weight) < 0) || agents[0];
+  try { localStorage.setItem(KEY, agent.number); } catch (e) { /* abaikan */ }
+  return agent;
+}
+const waAgent = pickAgent(CONFIG.waAgents);
+
 document.querySelectorAll('[data-wa]').forEach((el) => {
   const msg = CONFIG.waMessages[el.dataset.wa] || CONFIG.waMessages.chat;
-  el.href = `https://wa.me/${CONFIG.waNumber}?text=${encodeURIComponent(msg)}`;
+  el.href = `https://wa.me/${waAgent.number}?text=${encodeURIComponent(msg)}`;
   el.target = '_blank';
   el.rel = 'noopener';
 });

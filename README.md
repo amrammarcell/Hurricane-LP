@@ -17,7 +17,7 @@ design/               preview desain dari Figma
 
 ## Yang perlu diisi
 
-1. **Nomor WhatsApp CS.** Di `js/main.js`, ubah `CONFIG.waNumber` (contoh: `6281234567890`). Pesan otomatis per tombol bisa diubah di `CONFIG.waMessages`.
+1. **Nomor WhatsApp CS.** Di `js/main.js`, daftar CS ada di `CONFIG.waAgents`. Pengunjung diarahkan acak ke satu CS lalu tetap ke CS yang sama; `weight` mengatur porsinya. Pesan otomatis per tombol bisa diubah di `CONFIG.waMessages`.
 2. **Video.** Setiap kotak video adalah `<div class="media" data-src="...">` di `index.html`. Isi `data-src` dengan path video:
    - `data-mode="loop"`: autoplay tanpa suara, berulang. Untuk video masalah dan uji hemat BBM.
    - `data-mode="play"`: tampil poster dan tombol play, diputar dengan suara. Untuk testimoni dan Fitra Eri.
