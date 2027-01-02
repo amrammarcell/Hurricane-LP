@@ -62,8 +62,12 @@ if (toggle && links) {
    <div class="media" data-src="video.mp4" data-mode="loop|play" data-poster="img.jpg" data-caption="...">
    - loop : autoplay, muted, loop (video pendek tanpa suara) — diputar saat terlihat di layar
    - play : tampil poster + tombol play, diputar dengan suara saat diklik
+   - data-sound="true" : tombol nyala/mati suara untuk video loop di dalam slider
    - tanpa data-src : tampil placeholder dengan caption                                  */
 const PLAY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+
+const SOUND_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>
+  <path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>`;
 
 const loopVideos = [];
 
@@ -131,8 +135,8 @@ document.addEventListener('play', (e) => {
 }, true);
 
 /* ---------- Slider video ----------
-   - Slide berisi video loop (tanpa suara): diputar otomatis saat slider terlihat,
-     lalu pindah ke slide berikutnya ketika videonya selesai.
+   - Slide berisi video loop: mulai tanpa suara (aturan browser), diputar otomatis saat slider terlihat,
+     lalu pindah ke slide berikutnya ketika videonya selesai. Pilihan suara berlaku untuk semua slide.
    - Slide berisi video bersuara (mode play): tidak pindah otomatis; video dijeda saat slide diganti.
    - data-autoplay="false" pada .slider mematikan perpindahan otomatis.                    */
 function initSlider(root) {
@@ -144,27 +148,61 @@ function initSlider(root) {
   const autoplay = root.dataset.autoplay !== 'false';
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const videoOf = (slide) => slide.querySelector('video');
+  const isLoop = (slide) => !!slide.querySelector('.media.is-loop');
   let index = 0;
   let timer = null;
   let inView = false;
+  let soundOn = false;
 
   // Putar hanya video loop di slide aktif saat slider terlihat; jeda sisanya
   function syncVideos() {
     slides.forEach((s, n) => {
       const v = videoOf(s);
       if (!v) return;
-      if (!v.muted) { if (n !== index) v.pause(); return; }
+      if (!isLoop(s)) { if (n !== index) v.pause(); return; }
+      v.muted = !(soundOn && n === index);
       if (n === index && inView) {
-        v.play().catch(() => fallbackTimer());
+        v.play().catch((err) => {
+          if (err.name === 'AbortError') return; // dijeda sebelum sempat mulai, bukan diblokir
+          if (soundOn) setSound(false); // browser menolak suara: lanjut tanpa suara
+          else fallbackTimer();
+        });
       } else {
         v.pause();
       }
     });
   }
 
+  // Tombol suara di bawah video, supaya angka hasil uji di dalam video tidak tertutup
+  let soundBtn = null;
+  if (root.querySelector('.media.is-loop[data-sound="true"]')) {
+    soundBtn = document.createElement('button');
+    soundBtn.type = 'button';
+    soundBtn.className = 'slider__sound';
+    soundBtn.innerHTML = `${SOUND_ICON}<span></span>`;
+    soundBtn.addEventListener('click', () => setSound(!soundOn));
+    root.classList.add('has-sound');
+    root.appendChild(soundBtn);
+  }
+
+  function setSound(on) {
+    soundOn = on;
+    soundBtn.classList.toggle('is-on', on);
+    soundBtn.querySelector('span').textContent = on ? 'Matikan suara' : 'Nyalakan suara';
+    if (on) document.querySelectorAll('.media video').forEach((o) => { if (!root.contains(o) && !o.muted) o.pause(); });
+    syncVideos();
+  }
+
+  // Video bersuara lain mulai diputar: matikan suara slider, gambarnya tetap jalan
+  if (soundBtn) {
+    document.addEventListener('play', (e) => {
+      if (soundOn && !e.target.muted && !root.contains(e.target)) setSound(false);
+    }, true);
+  }
+
   slides.forEach((s, n) => {
     const v = videoOf(s);
-    if (v && v.muted) {
+    if (v && isLoop(s)) {
       v.addEventListener('ended', () => { if (n === index && autoplay && slides.length > 1) go(index + 1); else if (n === index) { v.currentTime = 0; v.play().catch(() => {}); } });
     }
   });
@@ -188,7 +226,7 @@ function initSlider(root) {
     index = (i + slides.length) % slides.length;
     const slide = slides[index];
     const v = videoOf(slide);
-    if (v && v.muted && index !== prev) v.currentTime = 0;
+    if (v && isLoop(slide) && index !== prev) v.currentTime = 0;
     const offset = slide.offsetLeft - (root.clientWidth - slide.offsetWidth) / 2;
     track.style.transform = `translateX(${-offset}px)`;
     slides.forEach((s, n) => {
@@ -232,6 +270,7 @@ function initSlider(root) {
   window.addEventListener('resize', () => go(index));
 
   go(0);
+  if (soundBtn) setSound(false);
   restart();
 }
 document.querySelectorAll('.slider').forEach(initSlider);
