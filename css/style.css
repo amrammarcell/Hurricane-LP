@@ -239,7 +239,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hero__cta { display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
 
 /* ---------- Sections ---------- */
-.section { padding: var(--section-y) 0; }
+/* Potong isi yang menjulur ke samping (slide berikutnya) di sini: clip pada body saja tidak
+   mencegah browser HP melebarkan halaman. hidden = cadangan untuk browser lama. */
+.section { padding: var(--section-y) 0; overflow: hidden; overflow: clip; }
 .section--problem { background: linear-gradient(180deg, var(--bg), var(--bg-3)); }
 .section--solution { background: var(--bg-2); }
 .section--cta { background: linear-gradient(180deg, var(--bg-2), var(--bg)); }
